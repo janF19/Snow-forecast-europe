@@ -20,3 +20,29 @@ test('application CI pins Node 24 and Python 3.12 and runs the full gate', () =>
   for (const command of ['npm ci', 'npm run build', 'npm test']) assert.match(text, new RegExp(command.replaceAll(' ', '\\s+')));
   assert.match(text, /paths-ignore:[\s\S]*weather_dataFull_7\.json/);
 });
+
+test('weather workflow checks deploy prerequisites before installing or fetching', () => {
+  const text = fs.readFileSync('.github/workflows/weather-cron.yml', 'utf8');
+  const preflightIndex = text.indexOf('- name: Verify deployment prerequisites');
+  const installIndex = text.indexOf('- name: Install dependencies');
+  const fetchIndex = text.indexOf('- name: Fetch weather data');
+
+  assert.ok(preflightIndex >= 0);
+  assert.ok(preflightIndex < installIndex);
+  assert.ok(preflightIndex < fetchIndex);
+  assert.match(text, /COOLIFY_DEPLOY_HOOK_URL:\s*\$\{\{ secrets\.COOLIFY_DEPLOY_HOOK_URL \}\}/);
+  assert.match(text, /COOLIFY_API_TOKEN:\s*\$\{\{ secrets\.COOLIFY_API_TOKEN \}\}/);
+  assert.match(text, /test -n "\$COOLIFY_DEPLOY_HOOK_URL"/);
+  assert.match(text, /test -n "\$COOLIFY_API_TOKEN"/);
+});
+
+test('weather workflow verifies the installed Python environment before fetching', () => {
+  const text = fs.readFileSync('.github/workflows/weather-cron.yml', 'utf8');
+  const verifyIndex = text.indexOf('- name: Verify Python environment');
+  const fetchIndex = text.indexOf('- name: Fetch weather data');
+
+  assert.ok(verifyIndex >= 0);
+  assert.ok(verifyIndex < fetchIndex);
+  assert.match(text, /python -m pip check/);
+  assert.match(text, /python -m unittest tests\.test_weather_dependencies -v/);
+});

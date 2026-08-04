@@ -17,7 +17,14 @@ test('application CI pins Node 24 and Python 3.12 and runs the full gate', () =>
   const text = fs.readFileSync('.github/workflows/ci.yml', 'utf8');
   assert.match(text, /node-version:\s*['"]24['"]/);
   assert.match(text, /python-version:\s*['"]3\.12['"]/);
-  for (const command of ['npm ci', 'npm run build', 'npm test']) assert.match(text, new RegExp(command.replaceAll(' ', '\\s+')));
+  for (const command of ['npm ci', 'npm run build', 'python -m pip check', 'npm test']) assert.match(text, new RegExp(command.replaceAll(' ', '\\s+')));
+  const buildIndex = text.indexOf('- run: npm run build');
+  const pipCheckIndex = text.indexOf('- run: python -m pip check');
+  const testIndex = text.indexOf('- run: npm test');
+  assert.ok(
+    buildIndex < pipCheckIndex && pipCheckIndex < testIndex,
+    'CI must run pip check after dependency installation and before tests',
+  );
   assert.match(text, /paths-ignore:[\s\S]*weather_dataFull_7\.json/);
 });
 

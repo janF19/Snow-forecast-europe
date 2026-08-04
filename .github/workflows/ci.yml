@@ -28,4 +28,5 @@ jobs:
           cache: pip
       - run: npm ci
       - run: npm run build
+      - run: python -m pip check
       - run: npm test
